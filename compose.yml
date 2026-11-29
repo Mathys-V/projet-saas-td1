@@ -1,18 +1,153 @@
 services:
-  mongodb:
+  # ============================================================================
+  # 1. SERVEURS DE CONFIGURATION (Config Replica Set : configrs - 3 nœuds)
+  # ============================================================================
+  configsvr1:
     image: mongo:7.0
-    container_name: saas_mongodb
+    container_name: saas_configsvr1
     restart: unless-stopped
+    command: ["mongod", "--configsvr", "--replSet", "configrs", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27019:27019"
+    volumes:
+      - configsvr1_data:/data/db
+    networks:
+      - saas_net
+
+  configsvr2:
+    image: mongo:7.0
+    container_name: saas_configsvr2
+    restart: unless-stopped
+    command: ["mongod", "--configsvr", "--replSet", "configrs", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - configsvr2_data:/data/db
+    networks:
+      - saas_net
+
+  configsvr3:
+    image: mongo:7.0
+    container_name: saas_configsvr3
+    restart: unless-stopped
+    command: ["mongod", "--configsvr", "--replSet", "configrs", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - configsvr3_data:/data/db
+    networks:
+      - saas_net
+
+  # ============================================================================
+  # 2. SHARD 1 (Replica Set : shard1rs - 3 nœuds)
+  # ============================================================================
+  shard1-1:
+    image: mongo:7.0
+    container_name: saas_shard1_1
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27018:27018"
+    volumes:
+      - shard1_1_data:/data/db
+    networks:
+      - saas_net
+
+  shard1-2:
+    image: mongo:7.0
+    container_name: saas_shard1_2
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard1_2_data:/data/db
+    networks:
+      - saas_net
+
+  shard1-3:
+    image: mongo:7.0
+    container_name: saas_shard1_3
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard1_3_data:/data/db
+    networks:
+      - saas_net
+
+  # ============================================================================
+  # 3. SHARD 2 (Replica Set : shard2rs - 3 nœuds)
+  # ============================================================================
+  shard2-1:
+    image: mongo:7.0
+    container_name: saas_shard2_1
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27028:27018"
+    volumes:
+      - shard2_1_data:/data/db
+    networks:
+      - saas_net
+
+  shard2-2:
+    image: mongo:7.0
+    container_name: saas_shard2_2
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard2_2_data:/data/db
+    networks:
+      - saas_net
+
+  shard2-3:
+    image: mongo:7.0
+    container_name: saas_shard2_3
+    restart: unless-stopped
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard2_3_data:/data/db
+    networks:
+      - saas_net
+
+  # ============================================================================
+  # 4. ROUTEUR MONGOS (Point d'entrée unique du cluster)
+  # ============================================================================
+  mongos:
+    image: mongo:7.0
+    container_name: saas_mongos
+    restart: unless-stopped
+    command: ["mongos", "--configdb", "configrs/configsvr1:27019,configsvr2:27019,configsvr3:27019", "--port", "27017", "--bind_ip_all"]
     ports:
       - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+    depends_on:
+      - configsvr1
+      - configsvr2
+      - configsvr3
+    networks:
+      - saas_net
 
+  # ============================================================================
+  # 5. INITIALISATION AUTOMATIQUE & FIXTURES (Exécution éphémère)
+  # ============================================================================
+  cluster-init:
+    image: mongo:7.0
+    container_name: saas_cluster_init
+    restart: "no"
+    volumes:
+      - ./scripts:/scripts:ro
+    entrypoint: ["/bin/bash", "/scripts/init-cluster.sh"]
+    depends_on:
+      - mongos
+      - configsvr1
+      - configsvr2
+      - configsvr3
+      - shard1-1
+      - shard1-2
+      - shard1-3
+      - shard2-1
+      - shard2-2
+      - shard2-3
+    networks:
+      - saas_net
+
+  # ============================================================================
+  # 6. APPLICATION SAAS NEXT.JS
+  # ============================================================================
   app:
     build:
       context: .
@@ -24,11 +159,25 @@ services:
     volumes:
       - ./config/database.config.json:/app/config/database.config.json:ro
     depends_on:
-      mongodb:
-        condition: service_healthy
+      cluster-init:
+        condition: service_completed_successfully
     environment:
       - NODE_ENV=production
       - DB_CONFIG_PATH=/app/config/database.config.json
+    networks:
+      - saas_net
 
 volumes:
-  mongodb_data:
+  configsvr1_data:
+  configsvr2_data:
+  configsvr3_data:
+  shard1_1_data:
+  shard1_2_data:
+  shard1_3_data:
+  shard2_1_data:
+  shard2_2_data:
+  shard2_3_data:
+
+networks:
+  saas_net:
+    driver: bridge

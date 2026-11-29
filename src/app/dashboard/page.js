@@ -21,6 +21,9 @@ import {
   Layers,
   Sparkles,
   FileSpreadsheet,
+  Server,
+  Network,
+  Cpu,
 } from 'lucide-react';
 
 const STATUS_CONFIG = {
@@ -46,6 +49,7 @@ export default function DashboardPage() {
   const [tasks, setTasks] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
+  const [clusterInfo, setClusterInfo] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
 
   // Redirection automatique vers /login si non connecté et hors mode démo
@@ -55,7 +59,7 @@ export default function DashboardPage() {
     }
   }, [contextLoading, isAuthenticated, isDemoMode, router]);
 
-  // Charger les données (tâches, agrégations MongoDB et logs d'activité)
+  // Charger les données (tâches, agrégations MongoDB, logs et état du cluster distribué)
   useEffect(() => {
     if (!activeCompany) return;
 
@@ -63,16 +67,21 @@ export default function DashboardPage() {
     async function fetchDashboardData() {
       try {
         setLoadingData(true);
-        const [tasksRes, analyticsRes, logsRes] = await Promise.all([
+        const [tasksRes, analyticsRes, logsRes, clusterRes] = await Promise.all([
           fetch(`/api/tasks?companyId=${activeCompany._id}`),
           fetch(`/api/analytics?companyId=${activeCompany._id}`),
           fetch(`/api/activity-logs?companyId=${activeCompany._id}&limit=10`),
+          fetch('/api/cluster-status'),
         ]);
 
         if (isMounted) {
           if (tasksRes.ok) setTasks(await tasksRes.json());
           if (analyticsRes.ok) setAnalytics(await analyticsRes.json());
           if (logsRes.ok) setActivityLogs(await logsRes.json());
+          if (clusterRes.ok) {
+            const cData = await clusterRes.json();
+            if (cData.success) setClusterInfo(cData.cluster);
+          }
         }
       } catch (err) {
         console.error('Erreur chargement dashboard:', err);
@@ -255,6 +264,101 @@ export default function DashboardPage() {
               <span>Ouvrir le Kanban</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION PARTIE II : Cluster Distribué Shardé & Haute Disponibilité */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-md shrink-0">
+              <Network className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 className="text-sm font-bold text-white tracking-tight">
+                  Architecture MongoDB Distribuée (Partie II : Sharding &amp; Réplication)
+                </h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  {clusterInfo?.isSharded ? 'Sharded Cluster Actif' : 'Haute Disponibilité'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Cluster distribué avec 2 shards répliqués (6 nœuds), 3 config servers et routeur mongos unique.
+              </p>
+            </div>
+          </div>
+
+          <span className="text-[11px] font-mono text-emerald-300 bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-800/60 shadow-2xs self-start sm:self-auto flex items-center space-x-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Clé de Sharding : &#123; companyId: &quot;hashed&quot; &#125;</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* 1. Point d'entrée mongos */}
+          <div className="bg-slate-800/70 p-4 rounded-2xl border border-slate-700/60 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Routeur Unique</span>
+              <Server className="w-4 h-4 text-indigo-400" />
+            </div>
+            <div className="my-1">
+              <span className="text-xl font-black text-white">mongos</span>
+              <span className="text-xs text-slate-400 block font-mono">Port 27017</span>
+            </div>
+            <div className="flex items-center space-x-1.5 text-[11px] text-emerald-400 font-semibold mt-2">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Point d&apos;entrée applicatif transparent</span>
+            </div>
+          </div>
+
+          {/* 2. Shard 1 Replica Set */}
+          <div className="bg-slate-800/70 p-4 rounded-2xl border border-slate-700/60 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Shard 1 (shard1rs)</span>
+              <Database className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="my-1">
+              <span className="text-xl font-black text-white">3 Nœuds Répliqués</span>
+              <span className="text-xs text-slate-400 block font-mono">1 Primary + 2 Secondaries</span>
+            </div>
+            <span className="text-[11px] text-emerald-400 font-semibold flex items-center space-x-1 mt-2">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Quorum majoritaire &amp; Élection auto</span>
+            </span>
+          </div>
+
+          {/* 3. Shard 2 Replica Set */}
+          <div className="bg-slate-800/70 p-4 rounded-2xl border border-slate-700/60 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Shard 2 (shard2rs)</span>
+              <Database className="w-4 h-4 text-cyan-400" />
+            </div>
+            <div className="my-1">
+              <span className="text-xl font-black text-white">3 Nœuds Répliqués</span>
+              <span className="text-xs text-slate-400 block font-mono">1 Primary + 2 Secondaries</span>
+            </div>
+            <span className="text-[11px] text-cyan-400 font-semibold flex items-center space-x-1 mt-2">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Montée en charge horizontale</span>
+            </span>
+          </div>
+
+          {/* 4. Config Servers Replica Set */}
+          <div className="bg-slate-800/70 p-4 rounded-2xl border border-slate-700/60 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Config Servers</span>
+              <Cpu className="w-4 h-4 text-purple-400" />
+            </div>
+            <div className="my-1">
+              <span className="text-xl font-black text-white">configrs (3 Nœuds)</span>
+              <span className="text-xs text-slate-400 block font-mono">Port 27019</span>
+            </div>
+            <span className="text-[11px] text-purple-300 font-semibold flex items-center space-x-1 mt-2">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Métadonnées &amp; Chunks sharded</span>
+            </span>
           </div>
         </div>
       </div>

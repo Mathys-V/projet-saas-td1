@@ -1,11 +1,12 @@
 {
   "database": {
-    "uri": "mongodb://mongodb:27017",
+    "uri": "mongodb://mongos:27017",
     "dbName": "saas_project_db",
     "options": {
-      "maxPoolSize": 20,
+      "maxPoolSize": 50,
       "serverSelectionTimeoutMS": 5000,
-      "retryWrites": false
+      "retryWrites": true,
+      "retryReads": true
     }
   }
 }
