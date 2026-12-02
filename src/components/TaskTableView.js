@@ -2,10 +2,8 @@
 
 import React from 'react';
 import {
-  Calendar,
   CheckSquare,
   AlertCircle,
-  Clock,
   Edit2,
   Trash2,
   Copy,
@@ -173,13 +171,14 @@ export default function TaskTableView({
 
                   {/* Actions */}
                   <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div
-                      className="flex items-center justify-end space-x-1"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <div className="flex items-center justify-end space-x-1">
                       {onDuplicateTask && (
                         <button
-                          onClick={() => onDuplicateTask(task)}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDuplicateTask(task);
+                          }}
                           className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
                           title="Dupliquer la tâche"
                         >
@@ -187,7 +186,11 @@ export default function TaskTableView({
                         </button>
                       )}
                       <button
-                        onClick={() => onTaskClick(task)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTaskClick(task);
+                        }}
                         className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
                         title="Modifier la tâche"
                       >
@@ -195,7 +198,9 @@ export default function TaskTableView({
                       </button>
                       {activeUser?.role !== 'MEMBER' && onDeleteTask && (
                         <button
-                          onClick={() => {
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             if (confirm('Supprimer cette tâche ?')) {
                               void onDeleteTask(task._id);
                             }

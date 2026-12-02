@@ -33,7 +33,7 @@ db.getMongo().setReadPref('secondaryPreferred');
 print(db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' }) !== null);
 " | tr -d '\r')
 
-if [ "$IN_SHARD1" = "true" ]; then
+if [[ "$IN_SHARD1" == "true" ]]; then
   TARGET_PREFIX="saas_shard1"
   TARGET_RS="shard1rs"
 else

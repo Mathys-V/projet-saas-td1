@@ -76,13 +76,22 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const clearActiveWorkspace = useCallback(() => {
+    setActiveCompany(null);
+    setActiveUser(null);
+    setCompanyUsers([]);
+    setCompanyProjects([]);
+    setLoading(false);
+  }, []);
+
   // Charger les entreprises
   const loadCompanies = useCallback(async (preferredCompanyId = null, preferredUserId = null, forceDemo = null) => {
     try {
       setLoading(true);
       setError(null);
 
-      const demoFlag = forceDemo !== null ? forceDemo : (typeof window !== 'undefined' && localStorage.getItem('saas_demo_mode') === 'true');
+      const storedDemo = typeof window !== 'undefined' && localStorage.getItem('saas_demo_mode') === 'true';
+      const demoFlag = forceDemo === null ? storedDemo : forceDemo;
       setIsDemoMode(Boolean(demoFlag));
 
       const res = await fetch('/api/companies');
@@ -90,45 +99,26 @@ export function AppProvider({ children }) {
       const data = await res.json();
       setCompanies(data);
 
-      if (data?.length > 0) {
-        let currentComp = null;
-        const savedCompId = preferredCompanyId || (typeof window !== 'undefined' ? localStorage.getItem('saas_active_company_id') : null);
+      const savedCompId = preferredCompanyId || (typeof window !== 'undefined' ? localStorage.getItem('saas_active_company_id') : null);
+      const foundComp = data?.find((c) => c._id === savedCompId) || null;
+      const currentComp = foundComp || (demoFlag ? data?.[0] || null : null);
 
-        if (savedCompId) {
-          currentComp = data.find((c) => c._id === savedCompId);
-        }
-
-        // Si aucun compte n'est enregistré : on n'auto-assigne que si on est en mode démo !
-        if (!currentComp && demoFlag) {
-          currentComp = data[0];
-        }
-
-        if (currentComp) {
-          setActiveCompany(currentComp);
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('saas_active_company_id', currentComp._id);
-          }
-          await loadCompanyData(currentComp._id, preferredUserId, demoFlag);
-        } else {
-          setActiveCompany(null);
-          setActiveUser(null);
-          setCompanyUsers([]);
-          setCompanyProjects([]);
-          setLoading(false);
-        }
-      } else {
-        setActiveCompany(null);
-        setActiveUser(null);
-        setCompanyUsers([]);
-        setCompanyProjects([]);
-        setLoading(false);
+      if (!currentComp) {
+        clearActiveWorkspace();
+        return;
       }
+
+      setActiveCompany(currentComp);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('saas_active_company_id', currentComp._id);
+      }
+      await loadCompanyData(currentComp._id, preferredUserId, demoFlag);
     } catch (err) {
       console.error('Erreur chargement:', err);
       setError(err.message);
       setLoading(false);
     }
-  }, [loadCompanyData]);
+  }, [loadCompanyData, clearActiveWorkspace]);
 
   // Activer le mode démo (chargement des comptes de test)
   const enableDemoMode = useCallback(async (demoEmail = null) => {

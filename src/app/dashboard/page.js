@@ -17,8 +17,6 @@ import {
   Database,
   History,
   Download,
-  Activity,
-  Layers,
   Sparkles,
   FileSpreadsheet,
   Server,
@@ -50,7 +48,6 @@ export default function DashboardPage() {
   const [analytics, setAnalytics] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
   const [clusterInfo, setClusterInfo] = useState(null);
-  const [loadingData, setLoadingData] = useState(true);
 
   // Redirection automatique vers /login si non connecté et hors mode démo
   useEffect(() => {
@@ -66,7 +63,6 @@ export default function DashboardPage() {
     let isMounted = true;
     async function fetchDashboardData() {
       try {
-        setLoadingData(true);
         const [tasksRes, analyticsRes, logsRes, clusterRes] = await Promise.all([
           fetch(`/api/tasks?companyId=${activeCompany._id}`),
           fetch(`/api/analytics?companyId=${activeCompany._id}`),
@@ -85,8 +81,6 @@ export default function DashboardPage() {
         }
       } catch (err) {
         console.error('Erreur chargement dashboard:', err);
-      } finally {
-        if (isMounted) setLoadingData(false);
       }
     }
 

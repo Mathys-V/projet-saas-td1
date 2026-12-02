@@ -35,7 +35,7 @@ export async function GET(request) {
       const headers = ['ID', 'Titre', 'Statut', 'Priorité', 'Date_Echeance', 'Tags', 'Sous_Taches_Total', 'Sous_Taches_Faites'];
       const rows = tasks.map((t) => [
         `"${t._id}"`,
-        `"${(t.title || '').replace(/"/g, '""')}"`,
+        `"${(t.title || '').replaceAll('"', '""')}"`,
         `"${t.status}"`,
         `"${t.priority}"`,
         `"${t.dueDate || ''}"`,

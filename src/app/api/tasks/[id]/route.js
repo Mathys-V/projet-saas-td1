@@ -84,6 +84,38 @@ export async function GET(request, { params }) {
   }
 }
 
+function buildTaskLookupFilter(taskId, companyId) {
+  const filter = { _id: taskId };
+  const validCompanyId = companyId ? toObjectId(companyId) : null;
+  if (validCompanyId) {
+    filter.companyId = validCompanyId;
+  }
+  return filter;
+}
+
+function validateTaskStatusAndPriority(body) {
+  if (body.status !== undefined && !VALID_STATUSES.has(body.status)) {
+    return 'Statut invalide';
+  }
+  if (body.priority !== undefined && !VALID_PRIORITIES.has(body.priority)) {
+    return 'Priorité invalide';
+  }
+  return null;
+}
+
+async function logTaskStatusMove(existingTask, body) {
+  if (body.status === undefined || body.status === existingTask.status) return;
+  await logActivity({
+    companyId: existingTask.companyId,
+    userId: body.userId,
+    userName: body.userName || 'Collaborateur',
+    action: 'MOVE_TASK',
+    entityType: 'TASK',
+    entityId: existingTask._id,
+    details: `Tâche "${existingTask.title}" déplacée vers ${body.status}`,
+  });
+}
+
 export async function PUT(request, { params }) {
   try {
     const taskId = toObjectId(params.id);
@@ -92,34 +124,21 @@ export async function PUT(request, { params }) {
     }
 
     const body = await request.json();
-    const filter = { _id: taskId };
-    if (body.companyId) {
-      const validCompanyId = toObjectId(body.companyId);
-      if (validCompanyId) filter.companyId = validCompanyId;
+    const validationError = validateTaskStatusAndPriority(body);
+    if (validationError) {
+      return NextResponse.json({ error: validationError }, { status: 400 });
     }
 
+    const filter = buildTaskLookupFilter(taskId, body.companyId);
     const { db } = await getDatabase();
     const existingTask = await db.collection('tasks').findOne(filter);
     if (!existingTask) {
       return NextResponse.json({ error: 'Tâche introuvable ou accès refusé' }, { status: 404 });
     }
 
-    if (body.status !== undefined && !VALID_STATUSES.has(body.status)) {
-      return NextResponse.json({ error: 'Statut invalide' }, { status: 400 });
-    }
-    if (body.priority !== undefined && !VALID_PRIORITIES.has(body.priority)) {
-      return NextResponse.json({ error: 'Priorité invalide' }, { status: 400 });
-    }
-
     const updateFields = buildTaskUpdateFields(body);
-
     if (body.assigneeId !== undefined) {
-      const assigneeCheck = await verifyTaskAssignee(
-        db,
-        existingTask.companyId,
-        existingTask.projectId,
-        body.assigneeId
-      );
+      const assigneeCheck = await verifyTaskAssignee(db, existingTask.companyId, existingTask.projectId, body.assigneeId);
       if (!assigneeCheck.valid) {
         return NextResponse.json({ error: assigneeCheck.error }, { status: 400 });
       }
@@ -134,18 +153,7 @@ export async function PUT(request, { params }) {
       { returnDocument: 'after' }
     );
 
-    if (body.status !== undefined && body.status !== existingTask.status) {
-      await logActivity({
-        companyId: existingTask.companyId,
-        userId: body.userId,
-        userName: body.userName || 'Collaborateur',
-        action: 'MOVE_TASK',
-        entityType: 'TASK',
-        entityId: existingTask._id,
-        details: `Tâche "${existingTask.title}" déplacée vers ${body.status}`,
-      });
-    }
-
+    await logTaskStatusMove(existingTask, body);
     return NextResponse.json(result);
   } catch (error) {
     console.error('Erreur PUT /api/tasks/[id]:', error);

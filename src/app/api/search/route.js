@@ -23,7 +23,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'companyId invalide' }, { status: 400 });
     }
 
-    if (!q || !q.trim()) {
+    if (!q?.trim()) {
       return NextResponse.json({ tasks: [], projects: [] });
     }
 

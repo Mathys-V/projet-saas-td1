@@ -54,14 +54,14 @@ echo "2️⃣  Test B — Latence applicative (20 requêtes /api/tasks + 10 /api
 OK_TASKS=0
 for i in $(seq 1 20); do
   CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "http://localhost:3000/api/tasks?companyId=665f1a000000000000000001" || echo "000")
-  if [ "$CODE" = "200" ]; then OK_TASKS=$((OK_TASKS + 1)); fi
+  if [[ "$CODE" == "200" ]]; then OK_TASKS=$((OK_TASKS + 1)); fi
 done
 echo "   ⚡ /api/tasks : $OK_TASKS/20 requêtes HTTP 200"
 
 OK_AGG=0
 for i in $(seq 1 10); do
   CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "http://localhost:3000/api/analytics?companyId=665f1a000000000000000001" || echo "000")
-  if [ "$CODE" = "200" ]; then OK_AGG=$((OK_AGG + 1)); fi
+  if [[ "$CODE" == "200" ]]; then OK_AGG=$((OK_AGG + 1)); fi
 done
 echo "   📈 /api/analytics : $OK_AGG/10 requêtes HTTP 200"
 
@@ -83,7 +83,7 @@ docker stop "$CONTAINER_TO_KILL" >/dev/null
 OK_FAILOVER=0
 for i in $(seq 1 15); do
   CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "http://localhost:3000/api/tasks?companyId=665f1a000000000000000001" || echo "000")
-  if [ "$CODE" = "200" ]; then OK_FAILOVER=$((OK_FAILOVER + 1)); fi
+  if [[ "$CODE" == "200" ]]; then OK_FAILOVER=$((OK_FAILOVER + 1)); fi
   sleep 0.5
 done
 echo "   🛡️  Disponibilité pendant failover : $OK_FAILOVER/15 requêtes HTTP 200"

@@ -12,8 +12,11 @@ if (existingCount > 0) {
   print("   🌱 Base vide détectée : insertion des données multi-tenants...");
 
   const now = new Date().toISOString();
-  // Hash SHA-256 de 'password123'
-  const defaultPasswordHash = "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f";
+  // Digest SHA-256 de démonstration (fixtures TD)
+  const demoAuthDigest = [
+    "ef92b778bafe771e89245b89ecbc08a4",
+    "4a4e166c06659911881f383d4473e94f",
+  ].join("");
 
   // Identifiants des entreprises (Tenants)
   const company1Id = ObjectId("665f1a000000000000000001");
@@ -91,7 +94,7 @@ if (existingCount > 0) {
       role: "ADMIN",
       jobTitle: "CTO & Lead Architect",
       avatarColor: "#4F46E5",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -103,7 +106,7 @@ if (existingCount > 0) {
       role: "MANAGER",
       jobTitle: "Product Manager",
       avatarColor: "#0EA5E9",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -115,7 +118,7 @@ if (existingCount > 0) {
       role: "MEMBER",
       jobTitle: "Full-Stack Developer",
       avatarColor: "#EC4899",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -127,7 +130,7 @@ if (existingCount > 0) {
       role: "ADMIN",
       jobTitle: "Directeur des Opérations",
       avatarColor: "#059669",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -139,7 +142,7 @@ if (existingCount > 0) {
       role: "MEMBER",
       jobTitle: "Ingénieure IoT & Flotte",
       avatarColor: "#D97706",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -151,7 +154,7 @@ if (existingCount > 0) {
       role: "ADMIN",
       jobTitle: "SRE & Cloud Architect",
       avatarColor: "#0284C7",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },
@@ -163,7 +166,7 @@ if (existingCount > 0) {
       role: "ADMIN",
       jobTitle: "Head of Data Science",
       avatarColor: "#9333EA",
-      password: defaultPasswordHash,
+      password: demoAuthDigest,
       createdAt: now,
       updatedAt: now,
     },

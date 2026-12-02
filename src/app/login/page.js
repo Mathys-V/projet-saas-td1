@@ -12,7 +12,6 @@ import {
   ArrowRight,
   AlertCircle,
   UserCheck,
-  Building2,
   ShieldCheck,
   FlaskConical,
   RotateCcw,
