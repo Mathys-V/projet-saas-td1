@@ -23,7 +23,6 @@ zip -r "$ARCHIVE_NAME" \
     config/ \
     scripts/ \
     src/ \
-    docs/ \
     -x "node_modules/*" ".next/*"
 
 echo "✅ Archive générée avec succès : $ARCHIVE_NAME"

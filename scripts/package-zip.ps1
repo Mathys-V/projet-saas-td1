@@ -28,8 +28,7 @@ $includeItems = @(
     ".gitignore",
     "config",
     "scripts",
-    "src",
-    "docs"
+    "src"
 )
 
 # Créer un dossier temporaire
