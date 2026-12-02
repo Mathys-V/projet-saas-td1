@@ -187,9 +187,9 @@ print("Nombre de shards actifs : " + shards.length);
 shards.forEach(s => print("  • " + s._id + " -> " + s.host));
 
 print("\nRépartition de la collection tasks :");
-const c1 = new Mongo("shard1-1:27018"); c1.setSecondaryOk();
+const c1 = new Mongo("shard1-1:27018"); c1.setReadPref("secondaryPreferred");
 const s1Count = c1.getDB("saas_project_db").tasks.countDocuments();
-const c2 = new Mongo("shard2-1:27018"); c2.setSecondaryOk();
+const c2 = new Mongo("shard2-1:27018"); c2.setReadPref("secondaryPreferred");
 const s2Count = c2.getDB("saas_project_db").tasks.countDocuments();
 const total = db.tasks.countDocuments();
 

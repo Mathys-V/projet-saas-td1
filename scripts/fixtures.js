@@ -471,7 +471,7 @@ if (existingCount > 0) {
       action: "TASK_CREATED",
       userId: user1A,
       userName: "Alice Martin",
-      details: { title: "Mettre en place l'architecture distribuée Sharded Cluster" },
+      details: "Création de la tâche : Mettre en place l'architecture distribuée Sharded Cluster",
       createdAt: now,
     },
     {
@@ -481,7 +481,7 @@ if (existingCount > 0) {
       action: "PROJECT_CREATED",
       userId: user1A,
       userName: "Alice Martin",
-      details: { name: "Cluster MongoDB Sharding & Réplication (Partie II)" },
+      details: "Création du projet : Cluster MongoDB Sharding & Réplication (Partie II)",
       createdAt: now,
     },
     {
@@ -491,7 +491,7 @@ if (existingCount > 0) {
       action: "TASK_CREATED",
       userId: user2A,
       userName: "Marc Lefèvre",
-      details: { title: "Valider le raccordement électrique haute puissance" },
+      details: "Création de la tâche : Valider le raccordement électrique haute puissance",
       createdAt: now,
     },
   ]);
@@ -499,11 +499,11 @@ if (existingCount > 0) {
   // Vérifier et garantir la présence de documents sur les 2 shards
   try {
     const conn1 = new Mongo("shard1-1:27018");
-    conn1.setSecondaryOk();
+    conn1.setReadPref("secondaryPreferred");
     const s1Tasks = conn1.getDB("saas_project_db").tasks.countDocuments();
 
     const conn2 = new Mongo("shard2-1:27018");
-    conn2.setSecondaryOk();
+    conn2.setReadPref("secondaryPreferred");
     const s2Tasks = conn2.getDB("saas_project_db").tasks.countDocuments();
 
     print("   📊 Vérification intermédiaire : Shard 1 = " + s1Tasks + " tâches | Shard 2 = " + s2Tasks + " tâches");

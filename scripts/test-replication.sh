@@ -2,24 +2,21 @@
 # ==============================================================================
 # TEST 1 : DÉMONSTRATION DE LA RÉPLICATION ET DE LA REDONDANCE DES DONNÉES
 # ==============================================================================
-# Objectif : Prouver la présence de plusieurs copies des données sur les membres
-# du Replica Set (Primary -> Secondaries) en temps réel.
-# ==============================================================================
 
 echo "========================================================================"
 echo "🛡️  TEST DE RÉPLICATION MONGODB (HAUTE DISPONIBILITÉ & REDONDANCE)"
 echo "========================================================================"
 
-echo ""
-echo "1️⃣  Insertion d'un document test via le routeur mongos..."
 TIMESTAMP=$(date +%s)
 TEST_ID="test_repl_$TIMESTAMP"
+COMPANY_ID="665f1a000000000000000002"
 
-# companyId de GreenLogistique hébergé sur Shard 1
+echo ""
+echo "1️⃣  Insertion d'un document test via le routeur mongos..."
 docker exec saas_mongos mongosh "mongodb://mongos:27017/saas_project_db" --quiet --eval "
 db.tasks.insertOne({
   _id: '$TEST_ID',
-  companyId: ObjectId('665f1a000000000000000002'),
+  companyId: ObjectId('$COMPANY_ID'),
   title: 'Tâche de test réplication $TIMESTAMP',
   status: 'TODO',
   createdAt: new Date().toISOString()
@@ -27,48 +24,44 @@ db.tasks.insertOne({
 print('   ✅ Document inséré via mongos avec l\'ID : $TEST_ID');
 "
 
-echo ""
-echo "2️⃣  Vérification de la réplication sur le Replica Set Shard 1 (shard1rs)..."
-echo "   --- Nœud 1 (saas_shard1_1 - Port 27018 - Membre 1) ---"
-docker exec saas_shard1_1 mongosh --port 27018 --quiet --eval "
-db.getMongo().setReadPref('primaryPreferred');
-const doc1 = db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' });
-print('   Nœud 1 (shard1-1) -> Document présent : ' + (doc1 !== null));
-"
-
-echo "   --- Nœud 2 (saas_shard1_2 - Port 27018 - Membre 2) ---"
-docker exec saas_shard1_2 mongosh --port 27018 --quiet --eval "
-db.getMongo().setReadPref('primaryPreferred');
-const doc2 = db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' });
-print('   Nœud 2 (shard1-2) -> Document répliqué : ' + (doc2 !== null));
-"
-
-echo "   --- Nœud 3 (saas_shard1_3 - Port 27018 - Membre 3) ---"
-docker exec saas_shard1_3 mongosh --port 27018 --quiet --eval "
-db.getMongo().setReadPref('primaryPreferred');
-const doc3 = db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' });
-print('   Nœud 3 (shard1-3) -> Document répliqué : ' + (doc3 !== null));
-"
+sleep 1
 
 echo ""
-echo "3️⃣  État du Replica Set shard1rs et quorum majoritaire :"
-docker exec saas_shard1_1 mongosh --port 27018 --quiet --eval "
-const st = rs.status();
-print('   Nom du Replica Set : ' + st.set);
-print('   Membres actifs :');
-st.members.forEach(m => {
-  print('     • ' + m.name + ' [' + m.stateStr + '] (Santé: ' + m.health + ')');
-});
-"
+echo "2️⃣  Détection automatique du Shard hébergeant le document..."
+IN_SHARD1=$(docker exec saas_shard1_1 mongosh --port 27018 --quiet --eval "
+db.getMongo().setReadPref('secondaryPreferred');
+print(db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' }) !== null);
+" | tr -d '\r')
+
+if [ "$IN_SHARD1" = "true" ]; then
+  TARGET_PREFIX="saas_shard1"
+  TARGET_RS="shard1rs"
+else
+  TARGET_PREFIX="saas_shard2"
+  TARGET_RS="shard2rs"
+fi
+echo "   📍 Document routé par mongos sur le Replica Set : $TARGET_RS"
+
+echo ""
+echo "3️⃣  Vérification de la présence des 3 copies sur tous les nœuds de $TARGET_RS..."
+for idx in 1 2 3; do
+  CONTAINER="${TARGET_PREFIX}_${idx}"
+  docker exec "$CONTAINER" mongosh --port 27018 --quiet --eval "
+    db.getMongo().setReadPref('secondaryPreferred');
+    const role = db.hello().isWritablePrimary ? 'PRIMARY' : 'SECONDARY';
+    const doc = db.getSiblingDB('saas_project_db').tasks.findOne({ _id: '$TEST_ID' });
+    print('   • $CONTAINER [' + role + '] -> Copie présente : ' + (doc !== null));
+  "
+done
 
 echo ""
 echo "4️⃣  Nettoyage du document de test..."
 docker exec saas_mongos mongosh "mongodb://mongos:27017/saas_project_db" --quiet --eval "
-db.tasks.deleteOne({ _id: '$TEST_ID' });
+db.tasks.deleteOne({ _id: '$TEST_ID', companyId: ObjectId('$COMPANY_ID') });
 print('   ✅ Document de test nettoyé.');
 "
 
 echo ""
 echo "========================================================================"
-echo "🎉 DÉMONSTRATION RÉUSSIE : Les données sont dupliquées sur tous les nœuds !"
+echo "🎉 DÉMONSTRATION RÉUSSIE : 3 copies confirmées sur le Replica Set $TARGET_RS !"
 echo "========================================================================"

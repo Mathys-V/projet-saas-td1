@@ -1,0 +1,2 @@
+# Force LF line endings for shell scripts so Docker Linux containers never fail on Windows CRLF
+*.sh text eol=lf

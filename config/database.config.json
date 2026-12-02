@@ -4,7 +4,7 @@
     "dbName": "saas_project_db",
     "options": {
       "maxPoolSize": 50,
-      "serverSelectionTimeoutMS": 5000,
+      "serverSelectionTimeoutMS": 15000,
       "retryWrites": true,
       "retryReads": true
     }
